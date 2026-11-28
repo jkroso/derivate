@@ -7,7 +7,7 @@ struct SiteView: View {
     @Environment(AppModel.self) private var model
     let site: Site
 
-    @State private var login = ""   // the login name the user set for the site
+    @State private var login = ""   // the login name the user set for the site alone
     @State private var stored = ""  // a password to store, as typed
     @State private var url = ""
     @State private var deleting = false
@@ -49,7 +49,7 @@ struct SiteView: View {
             }
         }
         .onAppear {
-            login = model.login(of: site) ?? ""
+            login = model.ownLogin(of: site) ?? ""
             url = site.url ?? ""
         }
     }
@@ -94,8 +94,11 @@ struct SiteView: View {
                 }
             }
         }
-        FieldRow(label: "Login", description: "Shift+Enter copies it.") {
-            TextField("Login", text: $login, prompt: placeholder("Your username or email"))
+        let standard = model.standardLogin
+        FieldRow(label: "Login", description: standard == nil
+                     ? "Shift+Enter copies it. Settings can give every site one."
+                     : "Leave it empty to use your standard login, from Settings. Shift+Enter copies it.") {
+            TextField("Login", text: $login, prompt: placeholder(standard ?? "Your username or email"))
                 .labelsHidden()
                 .focused($focus, equals: .login)
                 .inputStyle(focused: focus == .login)

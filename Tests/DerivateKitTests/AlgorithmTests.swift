@@ -122,6 +122,22 @@ func keyID(algorithm: Algorithm, name: String, secret: String, want: String) thr
     site.loginType = nil
     site.loginState = nil
     #expect(try key.login(for: site, of: user) == "rlm")
+    #expect(try key.standardLogin(of: user) == "rlm")
+    // The type Name makes no standard login: each site has its own.
+    user.loginType = .name
+    #expect(try key.standardLogin(of: user) == nil)
+}
+
+@Test func standardLoginOfOlderSite() throws {
+    // For a name that is not ASCII, algorithms 0 to 2 have another key
+    // than 3: the standard login decrypts with the user's.
+    let name = "Robért Lee Mitchell"
+    let key = try cachedKey(name, banana)
+    var user = User(name: name)
+    user.loginType = .personal
+    user.loginState = try key.encrypt("rlm", algorithm: user.algorithm)
+    let site = Site(name: mpw, algorithm: .v2)
+    #expect(try key.login(for: site, of: user) == "rlm")
 }
 
 @Test func unlock() throws {

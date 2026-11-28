@@ -6,6 +6,8 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var forgetting = false
+    @State private var login = "" // the login name of all the user's sites
+    @FocusState private var loginFocused: Bool
 
     /// How long a copied password stays, in seconds.
     private static let clearChoices = [(30, "30 seconds"), (60, "1 minute"), (120, "2 minutes"), (300, "5 minutes"), (0, "Never")]
@@ -51,6 +53,14 @@ struct SettingsView: View {
                             FieldRow(label: "New sites", description: "The type of password a new site gets.") {
                                 Choices(options: ResultType.passwordTypes.filter { !$0.isStateful }.map { ($0, $0.title) },
                                         selection: defaultType)
+                            }
+                            FieldRow(label: "Login",
+                                     description: "Every site uses it, unless you type another in the site's details (⌘E).") {
+                                TextField("Login", text: $login, prompt: placeholder("Your username or email"))
+                                    .labelsHidden()
+                                    .focused($loginFocused)
+                                    .inputStyle(focused: loginFocused)
+                                    .onChange(of: login) { model.setStandardLogin(login.trimmingCharacters(in: .whitespaces)) }
                             }
                         }
                     }
@@ -100,6 +110,7 @@ struct SettingsView: View {
                     action: "Forget", cancel: { forgetting = false }, confirm: { model.forget(user.name) })
             }
         }
+        .onAppear { login = model.standardLogin ?? "" }
     }
 
     private var defaultType: Binding<ResultType> {

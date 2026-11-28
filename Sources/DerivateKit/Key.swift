@@ -174,13 +174,23 @@ extension Key {
     /// Spectre's app does: with the type Name, each site has a login name of
     /// its own, as in Master Password.
     public func login(for site: Site, of user: User) throws -> String {
-        let (type, state) = if let own = site.loginType {
-            (own, site.loginState)
-        } else {
-            (user.loginType ?? .name, user.loginState)
+        if site.loginType == nil, let standard = try standardLogin(of: user) {
+            return standard
         }
         return try result(for: site.name, counter: 1, purpose: .identification,
-                          type: type, state: state, algorithm: site.algorithm)
+                          type: site.loginType ?? user.loginType ?? .name, state: site.loginState,
+                          algorithm: site.algorithm)
+    }
+
+    /// The login name the user stored for all their sites, which a site
+    /// without a login of its own takes; nil when their login type makes
+    /// one for each site. It decrypts with the user's algorithm, as it was
+    /// encrypted: for a name that is not ASCII, a site's older algorithm
+    /// has another key.
+    public func standardLogin(of user: User) throws -> String? {
+        guard let type = user.loginType, type.isStateful else { return nil }
+        return try result(for: user.name, counter: 1, purpose: .identification,
+                          type: type, state: user.loginState, algorithm: user.algorithm)
     }
 
     /// The answer to a security question of the site.

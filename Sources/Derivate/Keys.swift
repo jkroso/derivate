@@ -38,8 +38,8 @@ extension AppModel {
     /// Handles a key pressed in the panel, and reports whether it did:
     ///
     ///   - ↑ and ↓ choose a site. Enter copies its password, Shift+Enter
-    ///     the login name the user set for it. For a moment after Derivate
-    ///     unlocks, Enter does nothing.
+    ///     its login name. For a moment after Derivate unlocks, Enter does
+    ///     nothing.
     ///   - ⌘Enter saves the name typed as a new site and copies its
     ///     password, even when other sites match it.
     ///   - ⌘E opens its details, ⌘S the secrets, ⌘L locks, ⌘, opens the

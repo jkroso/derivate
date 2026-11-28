@@ -341,7 +341,7 @@ final class AppModel {
 
     func password(of site: Site) -> String? { try? key?.password(for: site) }
 
-    /// The login name the user set for the site, or for all their sites.
+    /// The login name the user set for the site, else their standard one.
     /// Spectre also makes one for each site, as it makes passwords: that
     /// one does not show, as few sites use it.
     func login(of site: Site) -> String? {
@@ -351,21 +351,54 @@ final class AppModel {
         return login
     }
 
-    /// Keeps a login name of the site's own, encrypted, or none when it is
-    /// empty.
+    /// The login name the user set for the site alone, if any.
+    func ownLogin(of site: Site) -> String? {
+        site.loginType?.isStateful == true ? login(of: site) : nil
+    }
+
+    /// The login name the user set for all their sites, which a site
+    /// without its own uses.
+    var standardLogin: String? {
+        guard let key, let user, let login = try? key.standardLogin(of: user), !login.isEmpty else { return nil }
+        return login
+    }
+
+    /// Keeps a login name of the site's own, encrypted. An empty one, or
+    /// the standard one, removes it: the site then uses the standard one,
+    /// and changes with it.
     func setLogin(_ login: String, for siteName: String) {
-        guard let site = site(named: siteName), login != self.login(of: site) ?? "" else { return }
-        if login.isEmpty {
-            update(siteName) {
-                $0.loginType = nil
-                $0.loginState = nil
-            }
-        } else if let state = encrypt(login, algorithm: site.algorithm) {
+        guard let site = site(named: siteName) else { return }
+        let own = login.isEmpty || login == standardLogin ? nil : login
+        guard own != ownLogin(of: site) else { return }
+        if let own {
+            guard let state = encrypt(own, algorithm: site.algorithm) else { return }
             update(siteName) {
                 $0.loginType = .personal
                 $0.loginState = state
             }
+        } else {
+            update(siteName) {
+                $0.loginType = nil
+                $0.loginState = nil
+            }
         }
+    }
+
+    /// Keeps the login name of all the user's sites, encrypted, as Spectre
+    /// keeps it. An empty one removes it: sites without their own then
+    /// have none.
+    func setStandardLogin(_ login: String) {
+        guard var user, login != standardLogin ?? "" else { return }
+        if login.isEmpty {
+            user.loginType = .name // Spectre's: a login name made for each site, which Derivate does not show
+            user.loginState = nil
+        } else {
+            guard let state = encrypt(login, algorithm: user.algorithm) else { return }
+            user.loginType = .personal
+            user.loginState = state
+        }
+        self.user = user
+        save()
     }
 
     func copyPassword(of site: Site) {

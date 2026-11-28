@@ -141,6 +141,62 @@ struct AppTests {
         #expect(again.model.lockForm.who == robert)
     }
 
+    /// A login name for every site, which a site can have another of.
+    @Test func standardLogin() async throws {
+        let h = Harness()
+        let model = h.model
+        await h.createRobert()
+        model.query = "github.com"
+        h.press(kVK_Return)
+        model.prepare()
+        model.query = "bank.example"
+        h.press(kVK_Return)
+        func site(_ name: String) throws -> Site { try #require(model.site(named: name)) }
+        #expect(model.standardLogin == nil)
+        #expect(model.login(of: try site("github.com")) == nil)
+
+        // Every site without its own takes the standard one.
+        model.setStandardLogin("robert@example.com")
+        #expect(model.standardLogin == "robert@example.com")
+        #expect(model.login(of: try site("github.com")) == "robert@example.com")
+        #expect(model.ownLogin(of: try site("github.com")) == nil)
+        model.prepare()
+        model.query = "github"
+        h.press(kVK_Return, .shift)
+        #expect(h.copied.last == "robert@example.com")
+
+        // A site's own login wins. The standard one, typed for a site, is
+        // not its own: it changes with the standard one.
+        model.setLogin("8801234", for: "bank.example")
+        model.setLogin("robert@example.com", for: "github.com")
+        #expect(model.login(of: try site("bank.example")) == "8801234")
+        #expect(try site("github.com").loginType == nil)
+
+        // The file keeps the standard login, encrypted, as Spectre does.
+        let file = h.folder.appending(path: "users/\(robert).mpjson")
+        #expect(!(try String(contentsOf: file, encoding: .utf8)).contains("robert@example.com"))
+        let saved = try User(importing: Data(contentsOf: file))
+        #expect(saved.loginType == .personal)
+        let again = Harness(folder: h.folder)
+        again.model.lockForm.masterPassword = banana
+        again.model.unlock()
+        await again.settle()
+        #expect(again.model.standardLogin == "robert@example.com")
+        #expect(again.model.login(of: try #require(again.model.site(named: "bank.example"))) == "8801234")
+
+        model.setStandardLogin("rlm")
+        #expect(model.login(of: try site("github.com")) == "rlm")
+        #expect(model.login(of: try site("bank.example")) == "8801234")
+
+        // Without a standard login, only sites with their own have one.
+        model.setStandardLogin("")
+        #expect(model.standardLogin == nil)
+        #expect(model.login(of: try site("github.com")) == nil)
+        #expect(model.login(of: try site("bank.example")) == "8801234")
+        model.setLogin("", for: "bank.example")
+        #expect(model.login(of: try site("bank.example")) == nil)
+    }
+
     @Test func importExport() async throws {
         var user = User(name: robert)
         let key = try user.unlock(secret: banana)
@@ -502,6 +558,7 @@ struct AppTests {
                 if name == "easysigns.com.au" { site.type = .maximum }
                 model.user?.sites.append(site)
             }
+            model.setStandardLogin("robert@example.com")
             model.prepare()
             try shot("sites")
             model.query = "pay"

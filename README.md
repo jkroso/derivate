@@ -30,13 +30,13 @@ Macs with Intel.
 2. Type your master password. Derivate unlocks as soon as it is right,
    without Enter.
 3. Type part of a site's name. Use ↑ and ↓ to choose a site. The panel
-   shows its password, and the login name you set for it, if any.
+   shows its password, and its login name if you set one.
 4. Press Enter. Derivate copies the password and closes. Paste it with ⌘V.
 
 | Key | What it does |
 |---|---|
 | Enter | Copies the password of the chosen site |
-| Shift+Enter | Copies the login name you set for the chosen site |
+| Shift+Enter | Copies the login name of the chosen site |
 | ⌘Enter | Saves the name you typed as a new site and copies its password, even when other sites match |
 | ⌘E | Opens the site's details: type, password number, login name, website, security answers |
 | ⌘S | Opens your [secrets](#secrets): files and passwords that Derivate keeps for you |
@@ -44,9 +44,13 @@ Macs with Intel.
 | ⌘, | Opens the settings |
 | Esc | Clears the search, then closes the panel |
 
+To use the same login name on every site, such as your email address,
+type it in **Login** in the settings (⌘,). If a site uses a different
+login name, open the site's details (⌘E) and type it in **Login** there.
+Leave a site's **Login** empty to use the one in the settings.
+
 Spectre also makes a login name for each site, as it makes passwords.
-Derivate does not show it, because few sites use it. To keep your own
-login name for a site, open its details (⌘E) and type it in **Login**.
+Derivate does not show it, because few sites use it.
 
 If you type a name that has no site yet, the list shows "New site". Enter
 saves that site with your default password type and copies its password.
@@ -191,7 +195,7 @@ not run, the command opens it.
 | Tool | What it does | Asks you |
 |---|---|---|
 | `find_sites` | Finds sites by part of their name. It gives names and websites, no passwords. It works while Derivate is locked. | Never |
-| `get_password` | Gives a site's password, and the login name you set for it | As the setting says |
+| `get_password` | Gives a site's password and its login name | As the setting says |
 | `create_site` | Adds a site and gives its password. Derivate makes the password, or keeps one that the agent gives, encrypted. | As the setting says |
 
 ### When Derivate asks you
